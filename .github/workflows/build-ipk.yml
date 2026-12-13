@@ -61,7 +61,17 @@ jobs:
         if: ${{ github.event_name == 'push' || inputs.p2p }}
         run: |
           echo "NUVIO_P2P_MOTOR=$RUNNER_TEMP/p2p" >> "$GITHUB_ENV"
-          NUVIO_P2P_MOTOR="$RUNNER_TEMP/p2p" NV_JOBS=2 bash tools/p2p-motor/build-arm.sh "$RUNNER_TEMP/p2p/arm"
+          # The script ends by linking poc.c, a size-measuring demo whose
+          # include path only resolves on the maintainer's machine. Only the
+          # engine libraries matter for the app; require those instead.
+          if ! NUVIO_P2P_MOTOR="$RUNNER_TEMP/p2p" NV_JOBS=2 bash tools/p2p-motor/build-arm.sh "$RUNNER_TEMP/p2p/arm"; then
+            echo "P2P build script failed; checking whether only the demo link failed"
+          fi
+          W="$RUNNER_TEMP/p2p/arm"
+          for f in build-arm/libnuvio_engine.a build-arm/_deps/nuvio_libtorrent-build/libtorrent-rasterbar.a \
+                   nuvio-engine/include/nuvio_engine/nuvio_engine.h; do
+            test -s "$W/$f" || { echo "missing $f"; exit 1; }
+          done
 
       - name: Skip the P2P engine
         if: ${{ github.event_name != 'push' && !inputs.p2p }}
