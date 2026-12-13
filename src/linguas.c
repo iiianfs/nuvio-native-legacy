@@ -13,6 +13,7 @@ static const struct { const char *cod, *nome; } NOMES[] = {
   { "pt-br", "Português (BR)" }, { "ptb", "Português (BR)" }, { "br", "Português (BR)" },
   { "en", "Inglês" },     { "eng", "Inglês" },
   { "es", "Espanhol" },   { "spa", "Espanhol" }, { "esp", "Espanhol" },
+  { "es-es", "Espanhol (Espanha)" }, { "es-419", "Espanhol (América Latina)" },
   { "fr", "Francês" },    { "fre", "Francês" },  { "fra", "Francês" },
   { "de", "Alemão" },     { "ger", "Alemão" },   { "deu", "Alemão" },
   { "it", "Italiano" },   { "ita", "Italiano" },
@@ -50,6 +51,8 @@ static const struct { const char *cod, *nome; } NOMES[] = {
 #define NOMES_N ((int)(sizeof NOMES / sizeof *NOMES))
 
 static const char *familia(const char *c, char *buf);
+static int temRadical(const char *nome, const char *radical);
+static int temPalavra(const char *nome, const char *w);
 
 const char *ling_nome(const char *c) {
   int i;
@@ -188,6 +191,13 @@ void ling_normalizar(const char *raw, char *out, unsigned tam) {
     if (i == n) { if (n > 2 && t[2] == '_') t[2] = '-'; snprintf(out, tam, "%s", t); return; }
   }
   c = ling_do_nome(t);
+  // "Spanish (Latin America)" / "Castellano": a variante fica no codigo, para
+  // a legenda latina nao passar pela castelhana (ling_afinidade).
+  if (c && !strcmp(c, "spa")) {
+    int r = ling_es_regiao_nome(t);
+    if (r == LING_ES_LATINO) c = "es-419";
+    else if (r == LING_ES_ESPANHA) c = "es-es";
+  }
   if (c) { snprintf(out, tam, "%s", c); return; }
   snprintf(out, tam, "%.7s", t);
 }
@@ -206,19 +216,83 @@ const char *ling_selo(const char *cod) {
   if (!strcasecmp(cod, "pob") || !strcasecmp(cod, "pt-br") || !strcasecmp(cod, "pt_br") ||
       !strcasecmp(cod, "ptb") || !strcasecmp(cod, "br") || !strcasecmp(cod, "pb") ||
       !strcasecmp(cod, "ptbr")) return "PT-BR";
+  if (ling_es_regiao(cod) == LING_ES_LATINO) return "LAT";
   f = familia(cod, fam);
   for (k = 0; f[k] && k < 2; k++) d[k] = (char)(f[k] >= 'a' && f[k] <= 'z' ? f[k] - 32 : f[k]);
   d[k] = 0;
   return d;
 }
 
+// ESPANHOL DA ESPANHA x ESPANHOL LATINO. O app oficial separa os dois na conta
+// ("es" = castelhano, "es-419" = America Latina); antes deste corte os dois
+// eram a mesma familia e quem pediu castelhano recebia a primeira fonte
+// "Spanish" — quase sempre a dublagem latina.
+// 0 nao e espanhol, 1 espanhol sem regiao, 2 Espanha, 3 America Latina.
+int ling_es_regiao(const char *cod) {
+  char fb[8];
+  size_t k;
+  if (!cod || !*cod) return 0;
+  if (!strcasecmp(cod, "ea")) return LING_ES_LATINO;   // OpenSubtitles: espanhol latino
+  if (strcmp(familia(cod, fb), "es")) return 0;
+  for (k = 0; cod[k] && cod[k] != '-' && cod[k] != '_'; k++) {}
+  if (!cod[k] || !cod[k + 1]) return LING_ES_GENERICO;
+  // "es-ES" e a Espanha; qualquer outra regiao (419, MX, AR, CO, US...) e latina.
+  return !strcasecmp(cod + k + 1, "es") ? LING_ES_ESPANHA : LING_ES_LATINO;
+}
+
+// A variante dita POR EXTENSO num nome de faixa ou de idioma declarado
+// ("Spanish (Latin America)", "Castellano", "Español (España)"). 0 = nao diz.
+int ling_es_regiao_nome(const char *nome) {
+  static const char *const LAT[] = { "latino", "latin", "latam", "419", "mexic", "m\xc3\xa9xic", "hispanoam", NULL };
+  static const char *const ESP[] = { "castellano", "castilian", "castelhano", "espa\xc3\xb1" "a", "espana", "spain",
+                                     "european", "iberic", "ib\xc3\xa9ric", NULL };
+  int lat = 0, esp = 0, i;
+  if (!nome || !*nome) return 0;
+  for (i = 0; LAT[i]; i++) if (temRadical(nome, LAT[i])) lat = 1;
+  if (temPalavra(nome, "lat")) lat = 1;
+  for (i = 0; ESP[i]; i++) if (temRadical(nome, ESP[i])) esp = 1;
+  return lat == esp ? 0 : lat ? LING_ES_LATINO : LING_ES_ESPANHA;
+}
+
+// A variante que a PREFERENCIA pede: espanhol sem regiao ("es", o que a conta
+// do app oficial grava para castelhano) vale Espanha.
+static int esPedido(const char *pref) {
+  int r = ling_es_regiao(pref);
+  return r == LING_ES_GENERICO ? LING_ES_ESPANHA : r;
+}
+
+int ling_variante(const char *cod, const char *pref) {
+  int rp, rc;
+  if (!ling_casa(cod, pref)) return LING_VAR_NAO;
+  rp = esPedido(pref);
+  if (!rp) return LING_VAR_SIM;
+  rc = ling_es_regiao(cod);
+  if (rc <= LING_ES_GENERICO) return LING_VAR_FAMILIA;
+  return rc == rp ? LING_VAR_SIM : LING_VAR_OUTRA;
+}
+
+int ling_variante_faixa(const char *cod, const char *nome, const char *pref) {
+  int v = ling_variante(cod, pref), rn, rp;
+  if (v != LING_VAR_FAMILIA || !(rp = esPedido(pref))) return v;
+  // A etiqueta diz so "spa"; o nome da faixa ("Spanish (Latin America)") decide.
+  rn = ling_es_regiao_nome(nome);
+  return !rn ? v : rn == rp ? LING_VAR_SIM : LING_VAR_OUTRA;
+}
+
 // O quanto `cod` serve a preferencia `pref`: 0 nao casa, 2 mesma familia, 3 o
-// melhor (portugues: o do Brasil ganha do de Portugal; o resto: codigo igual).
+// melhor (portugues: o do Brasil ganha do de Portugal; espanhol: a variante
+// pedida, e a outra variante fica com 1 — aceita, mas por ultimo; o resto:
+// codigo igual).
 int ling_afinidade(const char *cod, const char *pref) {
   if (!pref || !*pref) return 1;
   if (!cod || !*cod || !ling_casa(cod, pref)) return 0;
   { char fam[8];
-    if (!strcmp(familia(pref, fam), "pt")) return !strcmp(ling_selo(cod), "PT-BR") ? 3 : 2; }
+    const char *f = familia(pref, fam);
+    if (!strcmp(f, "pt")) return !strcmp(ling_selo(cod), "PT-BR") ? 3 : 2;
+    if (!strcmp(f, "es")) {
+      int v = ling_variante(cod, pref);
+      return v == LING_VAR_SIM ? 3 : v == LING_VAR_FAMILIA ? 2 : 1;
+    } }
   return !strcasecmp(cod, pref) ? 3 : 2;
 }
 
@@ -363,7 +437,10 @@ static const char *OPCOES_COD[] = {
   // #429 (2.0.6): croata, servio e bosnio, adicionados NO FIM pela regra
   // acima. Ficam fora da ordem alfabetica de proposito — a ordem e
   // compatibilidade, nao estetica.
-  "hr", "sr", "bs"
+  "hr", "sr", "bs",
+  // Espanhol latino separado do castelhano (o "es" acima vale Espanha, como
+  // "es" na conta do app oficial). NO FIM, pela regra acima.
+  "es-419"
 };
 // LING_OPC_ORIGINAL e o indice do "~": fixo por compatibilidade com todo
 // ajustes.txt ja gravado (ver o comentario acima). Os idiomas novos entram

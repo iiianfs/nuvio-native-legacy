@@ -2025,6 +2025,7 @@
   T("Espanha", "Španielsko"),
   T("Espanhol", "Španielčina"),
   T("Espanhol (América Latina)", "Španielčina (Latinská Amerika)"),
+  T("Espanhol (Espanha)", "Španielčina (Španielsko)"),
   T("Espaçamento das fileiras", "Rozostupy radov"),
   T("Espaçamento, proporção padrão e resolução automática.", "Medzery, predvolený pomer strán a automatické rozlíšenie."),
   T("Espaço entre fileiras", "Medzera medzi radmi"),

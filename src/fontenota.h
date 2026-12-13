@@ -40,8 +40,9 @@ enum { FN_KBPS_NENHUM = 0, FN_KBPS_DECLARADO = 1, FN_KBPS_TAMANHO = 2 };
 enum { FN_AUD_DESCONHECIDO = 0, FN_AUD_BASICO = 1, FN_AUD_SURROUND = 2, FN_AUD_SEM_PERDA = 3 };
 enum { FN_CODEC_DESCONHECIDO = 0, FN_CODEC_AVC = 1, FN_CODEC_HEVC = 2, FN_CODEC_AV1 = 3 };
 // Idioma em relacao a preferencia: 0 sem dado (ou outro idioma), 1 dual/multi
-// sem dizer quais, 2 o idioma pedido esta escrito.
-enum { FN_IDIOMA_NADA = 0, FN_IDIOMA_DUAL = 1, FN_IDIOMA_EXPLICITO = 2 };
+// sem dizer quais, 2 o idioma pedido esta escrito, 3 o idioma pedido esta
+// escrito sem a variante (so "Spanish" para quem pediu castelhano ou latino).
+enum { FN_IDIOMA_NADA = 0, FN_IDIOMA_DUAL = 1, FN_IDIOMA_EXPLICITO = 2, FN_IDIOMA_FAMILIA = 3 };
 
 // Alertas: o dado existia mas nao foi aceito (vao para o log).
 #define FN_A_REMUX_IMPLAUSIVEL    0x01  // "REMUX" com bitrate de encode
@@ -68,6 +69,7 @@ enum { FN_IDIOMA_NADA = 0, FN_IDIOMA_DUAL = 1, FN_IDIOMA_EXPLICITO = 2 };
 #define FN_PTS_10BIT          50
 #define FN_PTS_IDIOMA       2000
 #define FN_PTS_IDIOMA_DUAL  1200
+#define FN_PTS_IDIOMA_FAMILIA 1600  // a variante pedida (castelhano/latino) ganha desta
 #define FN_PTS_HI10P      (-2500)
 #define FN_PTS_UPSCALE   (-10000)  // um degrau inteiro: compete como 1080p
 #define FN_MAX_EVIDENCIA (FN_PTS_REMUX + FN_PTS_BITRATE_MAX + FN_PTS_AUD_SEM_PERDA + FN_PTS_10BIT)

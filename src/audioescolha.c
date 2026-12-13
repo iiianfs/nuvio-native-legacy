@@ -115,12 +115,20 @@ static int parecenca(const AudioCand *c, const AudioLembrada *m) {
 }
 
 // Num idioma: a primeira que nao e DTS/TrueHD; senao a primeira DTS/TrueHD.
+// Espanhol: a variante pedida (castelhano ou latino, pela etiqueta ou pelo
+// nome da faixa) vem antes da faixa "spa" sem variante, e a outra variante por
+// ultimo — um arquivo com as duas dublagens nao toca mais a primeira que achar.
 static int noIdioma(const AudioCand *c, int n, const char *pref) {
-  int i, dts = -1;
-  for (i = 0; i < n; i++) {
-    if (!c[i].pode || !c[i].idioma || !c[i].idioma[0] || !ling_casa(c[i].idioma, pref)) continue;
-    if (!c[i].dts) return i;
-    if (dts < 0) dts = i;
+  static const int PASSO[3] = { LING_VAR_SIM, LING_VAR_FAMILIA, LING_VAR_OUTRA };
+  int i, k, dts = -1;
+  for (k = 0; k < 3; k++) {
+    for (i = 0; i < n; i++) {
+      if (!c[i].pode || !c[i].idioma || !c[i].idioma[0]) continue;
+      if (ling_variante_faixa(c[i].idioma, c[i].rotulo, pref) != PASSO[k]) continue;
+      if (!c[i].dts) return i;
+      if (dts < 0) dts = i;
+    }
+    if (dts >= 0) return dts;
   }
   return dts;
 }

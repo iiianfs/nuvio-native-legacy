@@ -2025,6 +2025,7 @@
   T("Espanha", "Ispanija"),
   T("Espanhol", "Ispanų"),
   T("Espanhol (América Latina)", "Ispanų (Lotynų Amerika)"),
+  T("Espanhol (Espanha)", "Ispanų (Ispanija)"),
   T("Espaçamento das fileiras", "Eilučių tarpai"),
   T("Espaçamento, proporção padrão e resolução automática.", "Tarpai, vaizdo santykis ir automatinė raiška."),
   T("Espaço entre fileiras", "Tarpas tarp eilučių"),

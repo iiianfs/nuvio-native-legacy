@@ -1182,7 +1182,13 @@ static int idiomaDeclaradoNota(const Stream *s, const char *pref, int *nivel) {
       lista = 1;
       cod = faixaIdiomaDoNome(raw);
       if (!cod && faixaIdiomaEtiqueta(raw, codigo, sizeof codigo)) cod = codigo;
-      if (cod && ling_casa(cod, pref)) *nivel = FN_IDIOMA_EXPLICITO;
+      // Castelhano x latino: a variante pedida vale o ponto cheio, "Spanish"
+      // sem variante vale o da familia, e a outra variante nao vale nada.
+      if (cod) {
+        int v = ling_variante_faixa(cod, raw, pref);
+        if (v == LING_VAR_SIM) *nivel = FN_IDIOMA_EXPLICITO;
+        else if (v == LING_VAR_FAMILIA && *nivel != FN_IDIOMA_EXPLICITO) *nivel = FN_IDIOMA_FAMILIA;
+      }
     }
     p = f ? f + 1 : fim;
   }
@@ -3849,7 +3855,11 @@ static const char *faixaIdiomaDoNome(const char *raw) {
     { "Slovak", "sk" }, { "Slovenian", "sl" }, { "Swedish", "sv" },
     { "Thai", "th" }, { "Turkish", "tr" }, { "Ukrainian", "uk" },
     { "Vietnamese", "vi" }, { "Filipino", "tl" }, { "Tagalog", "tl" },
-    { "Castilian", "es" }, { "Español", "es" }, { "Ingles", "en" },
+    { "Castilian", "es-ES" }, { "Castellano", "es-ES" }, { "Spanish (Spain)", "es-ES" },
+    { "Español (España)", "es-ES" }, { "Latino", "es-419" }, { "Spanish (Latino)", "es-419" },
+    { "Spanish (Latin America)", "es-419" }, { "Latin American Spanish", "es-419" },
+    { "Español (Latino)", "es-419" }, { "Español (Latinoamérica)", "es-419" },
+    { "Español", "es" }, { "Ingles", "en" },
     { "Frances", "fr" }, { "Alemao", "de" }
   };
   // Alias de entrada do addon; comparar sem traduzir os dados recebidos.
@@ -3977,7 +3987,10 @@ static float desenharFaixas(const Stream *s, float x, float y, float w, int sel,
   }
   return altura;
 }
-static int audioDeclaradoEm(const Stream *s, const char *pref) {
+static int audioDeclaradoVar(const Stream *s, const char *pref, int variante);
+static int audioDeclaradoEm(const Stream *s, const char *pref) { return audioDeclaradoVar(s, pref, 0); }
+// `variante`: castelhano e latino nao se servem (a outra variante nao passa).
+static int audioDeclaradoVar(const Stream *s, const char *pref, int variante) {
   const char *p = s->audioIdiomas;
   const char *fim = p + strnlen(p, sizeof s->audioIdiomas);
   // A mesma lista que aparece em "Audio:" governa o chip. Legendas nunca
@@ -3991,7 +4004,7 @@ static int audioDeclaradoEm(const Stream *s, const char *pref) {
     memcpy(raw, p, len); raw[len] = 0;
     const char *cod = faixaIdiomaDoNome(raw);
     if (!cod && faixaIdiomaEtiqueta(raw, codigo, sizeof codigo)) cod = codigo;
-    if (cod && ling_casa(cod, pref)) return 1;
+    if (cod && (variante ? ling_variante_faixa(cod, raw, pref) > LING_VAR_NAO : ling_casa(cod, pref))) return 1;
     p = f ? f + 1 : fim;
   }
   return 0;
@@ -4015,7 +4028,9 @@ static int temAudioPreferido(const Stream *s) {
   // An explicit "All" (or an unresolved "Original") is not a guessed
   // language. Otherwise require declared audio metadata, never subtitles,
   // filenames or generic "dub/dual" labels whose language is unknown.
-  return !pref[0] || audioDeclaradoEm(s, pref);
+  // Only a language the person actually chose separates Castilian from
+  // Latin American Spanish; the interface-language fallback stays family-wide.
+  return !pref[0] || audioDeclaradoVar(s, pref, ling_audio()[0] != 0);
 }
 static const char *ajudaFiltroAudio(void) {
   static char ajuda[512];

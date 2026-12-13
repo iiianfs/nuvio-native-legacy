@@ -71,15 +71,44 @@ int main(void) {
   ok("nome de cz",  !strcmp(ling_nome("cz"), "Tcheco"));
   ok("nome de du",  !strcmp(ling_nome("du"), "Holandês"));
   ok("nome de ces", !strcmp(ling_nome("ces"), "Tcheco"));
-  ok("nome de es-419", !strcmp(ling_nome("es-419"), "Espanhol"));
+  ok("nome de es-419", !strcmp(ling_nome("es-419"), "Espanhol (América Latina)"));
+  ok("nome de es-MX (familia)", !strcmp(ling_nome("es-MX"), "Espanhol"));
   ok("nome de zh-Hans", !strcmp(ling_nome("zh-Hans"), "Chinês"));
   ok("nome de hrv", !strcmp(ling_nome("hrv"), "Croata"));
   ok("nome de bs", !strcmp(ling_nome("bs"), "Bósnio"));
   // #429: hr/sr/bs entraram NO FIM (regra de compatibilidade do ajustes.txt,
   // que grava o indice): 31, 32, 33 — nunca no meio da lista.
-  ok("opcao hr no fim", !strcmp(ling_opcao_codigo(ling_opcao_n() - 3), "hr"));
-  ok("opcao sr no fim", !strcmp(ling_opcao_codigo(ling_opcao_n() - 2), "sr"));
-  ok("opcao bs no fim", !strcmp(ling_opcao_codigo(ling_opcao_n() - 1), "bs"));
+  ok("opcao hr no fim", !strcmp(ling_opcao_codigo(ling_opcao_n() - 4), "hr"));
+  ok("opcao sr no fim", !strcmp(ling_opcao_codigo(ling_opcao_n() - 3), "sr"));
+  ok("opcao bs no fim", !strcmp(ling_opcao_codigo(ling_opcao_n() - 2), "bs"));
+  ok("opcao es-419 no fim", !strcmp(ling_opcao_codigo(ling_opcao_n() - 1), "es-419"));
+  ok("indice 4 continua es", !strcmp(ling_opcao_codigo(4), "es"));
+  // CASTELHANO x LATINO: "es" (a conta do app oficial) vale Espanha.
+  ok("regiao es = generico",   ling_es_regiao("es") == LING_ES_GENERICO);
+  ok("regiao spa = generico",  ling_es_regiao("spa") == LING_ES_GENERICO);
+  ok("regiao es-ES = Espanha", ling_es_regiao("es-ES") == LING_ES_ESPANHA);
+  ok("regiao es-419 = latino", ling_es_regiao("es-419") == LING_ES_LATINO);
+  ok("regiao es_MX = latino",  ling_es_regiao("es_MX") == LING_ES_LATINO);
+  ok("regiao ea = latino",     ling_es_regiao("ea") == LING_ES_LATINO);
+  ok("regiao en = 0",          ling_es_regiao("en") == 0);
+  ok("nome Latin America = latino", ling_es_regiao_nome("Spanish (Latin America)") == LING_ES_LATINO);
+  ok("nome Castellano = Espanha",   ling_es_regiao_nome("Castellano") == LING_ES_ESPANHA);
+  ok("nome Espanol (Espana)", ling_es_regiao_nome("Espa\xc3\xb1ol (Espa\xc3\xb1" "a)") == LING_ES_ESPANHA);
+  ok("nome Espanol = nao diz", ling_es_regiao_nome("Espa\xc3\xb1ol") == 0);
+  ok("nome Spanish = nao diz",      ling_es_regiao_nome("Spanish") == 0);
+  ok("variante es-ES p/ es",   ling_variante("es-ES", "es") == LING_VAR_SIM);
+  ok("variante es-419 p/ es",  ling_variante("es-419", "es") == LING_VAR_OUTRA);
+  ok("variante spa p/ es",     ling_variante("spa", "es") == LING_VAR_FAMILIA);
+  ok("variante es-419 p/ es-419", ling_variante("es-MX", "es-419") == LING_VAR_SIM);
+  ok("variante es-ES p/ es-419",  ling_variante("es-ES", "es-419") == LING_VAR_OUTRA);
+  ok("variante en p/ en",      ling_variante("eng", "en") == LING_VAR_SIM);
+  ok("variante fr p/ es",      ling_variante("fr", "es") == LING_VAR_NAO);
+  ok("faixa spa Latin p/ es",  ling_variante_faixa("spa", "Spanish (Latin America)", "es") == LING_VAR_OUTRA);
+  ok("faixa spa Castilian p/ es", ling_variante_faixa("spa", "Castilian", "es") == LING_VAR_SIM);
+  ok("afinidade: castelhano > spa > latino",
+     ling_afinidade("es-ES", "es") == 3 && ling_afinidade("spa", "es") == 2 && ling_afinidade("es-419", "es") == 1);
+  ok("selo es-419 = LAT", !strcmp(ling_selo("es-419"), "LAT"));
+  ok("selo es = ES", !strcmp(ling_selo("es"), "ES"));
   // Indices JA GRAVADOS em ajustes.txt nao podem mudar: 16 e "id" (nao "hr")
   // e o "~" fica no indice LING_OPC_ORIGINAL, antes dos idiomas novos.
   ok("indice 16 continua id", !strcmp(ling_opcao_codigo(16), "id"));

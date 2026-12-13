@@ -2025,6 +2025,7 @@
   T("Espanha", "İspanya"),
   T("Espanhol", "İspanyolca"),
   T("Espanhol (América Latina)", "İspanyolca (Latin Amerika)"),
+  T("Espanhol (Espanha)", "İspanyolca (İspanya)"),
   T("Espaçamento das fileiras", "Sıra aralığı"),
   T("Espaçamento, proporção padrão e resolução automática.", "Boşluk, varsayılan en boy oranı ve otomatik çözünürlük."),
   T("Espaço entre fileiras", "Satırlar arası boşluk"),

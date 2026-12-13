@@ -65,6 +65,19 @@ void ling_normalizar(const char *raw, char *out, unsigned tam);
 const char *ling_selo(const char *cod);
 int ling_afinidade(const char *cod, const char *pref);
 
+// ESPANHOL DA ESPANHA x LATINO. ling_casa continua aceitando os dois (a faixa
+// "spa" de um MKV serve a quem pediu qualquer espanhol); estas funcoes so
+// ORDENAM. A preferencia "es" sem regiao vale castelhano, como no app oficial
+// ("es" = Espanha, "es-419" = America Latina).
+enum { LING_ES_GENERICO = 1, LING_ES_ESPANHA = 2, LING_ES_LATINO = 3 };
+int ling_es_regiao(const char *cod);         // 0 nao e espanhol, ou LING_ES_*
+int ling_es_regiao_nome(const char *nome);   // pelo nome por extenso; 0 = nao diz
+// O quanto `cod` serve `pref`, ciente da variante do espanhol.
+enum { LING_VAR_OUTRA = -1, LING_VAR_NAO = 0, LING_VAR_FAMILIA = 1, LING_VAR_SIM = 2 };
+int ling_variante(const char *cod, const char *pref);
+// Idem, e uma etiqueta sem regiao ("spa") e decidida pelo nome da faixa.
+int ling_variante_faixa(const char *cod, const char *nome, const char *pref);
+
 // Preferencias em vigor. Devolvem "" quando nao ha preferencia (sem filtro) e
 // "none" quando a pessoa pediu explicitamente NENHUMA legenda.
 const char *ling_legenda(void);

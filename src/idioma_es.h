@@ -2024,6 +2024,7 @@
   T("Espanha", "España"),
   T("Espanhol", "Español"),
   T("Espanhol (América Latina)", "Español (Latinoamérica)"),
+  T("Espanhol (Espanha)", "Español (España)"),
   T("Espaçamento das fileiras", "Espaciado de las filas"),
   T("Espaçamento, proporção padrão e resolução automática.", "Espaciado, relación de aspecto y resolución automática."),
   T("Espaço entre fileiras", "Espacio entre filas"),

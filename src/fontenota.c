@@ -209,12 +209,41 @@ static int bandeiraDeAudio(const char *t, const char *pais) {
   return 0;
 }
 
+// ESPANHOL: castelhano x latino (linguas.h, ling_es_regiao). Os nomes que cada
+// lado usa nas fontes; "ESP" e o rotulo do castelhano nos lancamentos
+// espanhois ("ESP|Latino|Castellano"), o "LAT" o do latino.
+static const char *const ES_ESPANHA[] = { "castellano", "castilian", "castelhano", "españa", "espana",
+                                          "spain", "es-es", "esp", NULL };
+static const char *const ES_LATINO[] = { "latino", "latin", "latam", "lat", "es-419", "es-mx", "es-la",
+                                         "mexican", "hispanoamerica", "💃🏻", NULL };
+static const char *const ES_BAND_ESPANHA[] = { "ES", NULL };
+static const char *const ES_BAND_LATINO[] = { "MX", "AR", "CO", "CL", "PE", "VE", NULL };
+static int esVariante(const char *t, const char *const *palavras, const char *const *bandeiras) {
+  for (int i = 0; palavras[i]; i++) if (palavraDeAudio(t, palavras[i])) return 1;
+  for (int i = 0; bandeiras[i]; i++) if (bandeiraDeAudio(t, bandeiras[i])) return 1;
+  return 0;
+}
+
 int fontenota_idioma(const char *t, const char *pref) {
   const Lingua *l = NULL;
+  int esPede;
   if (!t || !pref || !pref[0]) return FN_IDIOMA_NADA;
   for (size_t k = 0; k < sizeof LINGUAS / sizeof LINGUAS[0]; k++)
     if (ling_casa(LINGUAS[k].cod, pref)) { l = &LINGUAS[k]; break; }
   if (!l) return FN_IDIOMA_NADA;
+  // A preferencia em espanhol escolhe a VARIANTE: quem pediu castelhano nao
+  // ganha ponto com a fonte "Latino" (nem com o "Dual" dela), e a que diz so
+  // "Spanish" fica abaixo da que diz a variante pedida.
+  esPede = ling_es_regiao(pref);
+  if (esPede == LING_ES_GENERICO) esPede = LING_ES_ESPANHA;
+  if (esPede) {
+    int esp = esVariante(t, ES_ESPANHA, ES_BAND_ESPANHA), lat = esVariante(t, ES_LATINO, ES_BAND_LATINO);
+    int quer = esPede == LING_ES_LATINO ? lat : esp, outra = esPede == LING_ES_LATINO ? esp : lat;
+    if (quer) return FN_IDIOMA_EXPLICITO;
+    if (outra) return FN_IDIOMA_NADA;
+    for (int i = 0; l->palavras[i]; i++)
+      if (palavraDeAudio(t, l->palavras[i])) return FN_IDIOMA_FAMILIA;
+  }
   for (int i = 0; l->palavras[i]; i++) if (palavraDeAudio(t, l->palavras[i])) return FN_IDIOMA_EXPLICITO;
   for (int i = 0; l->bandeiras[i]; i++) if (bandeiraDeAudio(t, l->bandeiras[i])) return FN_IDIOMA_EXPLICITO;
   if (palavraDeAudio(t, "dual audio") || palavraDeAudio(t, "dual-audio") || palavraDeAudio(t, "dualaudio") ||
@@ -285,7 +314,8 @@ void fontenota_avaliar(const FonteNotaEntrada *e, FonteNota *n) {
 
   n->idioma = !e->idiomaPref || !e->idiomaPref[0] ? FN_IDIOMA_NADA
             : e->temIdiomaDeclarado ? e->idiomaDeclarado : fontenota_idioma(t, e->idiomaPref);
-  n->ptsIdioma = n->idioma == FN_IDIOMA_EXPLICITO ? FN_PTS_IDIOMA : n->idioma == FN_IDIOMA_DUAL ? FN_PTS_IDIOMA_DUAL : 0;
+  n->ptsIdioma = n->idioma == FN_IDIOMA_EXPLICITO ? FN_PTS_IDIOMA : n->idioma == FN_IDIOMA_FAMILIA ? FN_PTS_IDIOMA_FAMILIA
+               : n->idioma == FN_IDIOMA_DUAL ? FN_PTS_IDIOMA_DUAL : 0;
 }
 
 long fontenota_evidencia(const FonteNota *n) {
@@ -326,7 +356,7 @@ void fontenota_explicar(const FonteNota *n, char *dst, size_t tam) {
   static const char *const KO[] = { "none", "declared", "size/runtime" };
   static const char *const AU[] = { "unknown", "basic", "surround", "lossless" };
   static const char *const CO[] = { "unknown", "avc", "hevc", "av1" };
-  static const char *const ID[] = { "none", "dual/multi", "preferred" };
+  static const char *const ID[] = { "none", "dual/multi", "preferred", "preferred-family" };
   char al[96] = "";
   if (!dst || !tam) return;
   if (!n) { dst[0] = 0; return; }

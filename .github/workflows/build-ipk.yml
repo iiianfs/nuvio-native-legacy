@@ -1,0 +1,87 @@
+name: Build LG webOS ipk
+# Builds the LG .ipk on GitHub's ARM runners with the same SDK image
+# (tools/Dockerfile) and script (tools/arm.sh --ipk --build) as a local build.
+#
+# Repository secrets (Settings > Secrets and variables > Actions):
+#   required: NUVIO_SUPABASE_URL, NUVIO_SUPABASE_ANON_KEY, TV_LOGIN_WEB_BASE_URL
+#   optional: TMDB_API_KEY, TRAKT_CLIENT_ID, TRAKT_CLIENT_SECRET,
+#             SIMKL_CLIENT_ID, SIMKL_APP_NAME, NUVIO_REC_URL, DISCORD_CLIENT_ID
+on:
+  workflow_dispatch:
+    inputs:
+      p2p:
+        description: Include the built-in P2P (torrent) engine
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: build-ipk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ipk:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    env:
+      NUVIO_CTR: docker
+      NUVIO_RUST_MKVCORE: '0'
+      NUVIO_BUILD_JOBS: '4'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Build the webOS SDK image
+        run: docker build --platform linux/arm64 -t nuvio-webos-sdk tools/
+
+      - name: Build the P2P engine
+        if: ${{ inputs.p2p }}
+        run: |
+          echo "NUVIO_P2P_MOTOR=$RUNNER_TEMP/p2p" >> "$GITHUB_ENV"
+          NUVIO_P2P_MOTOR="$RUNNER_TEMP/p2p" NV_JOBS=2 bash tools/p2p-motor/build-arm.sh "$RUNNER_TEMP/p2p/arm"
+
+      - name: Skip the P2P engine
+        if: ${{ !inputs.p2p }}
+        run: echo "NUVIO_P2P_MOTOR=none" >> "$GITHUB_ENV"
+
+      - name: Install ares-package
+        run: |
+          npm install -g @webos-tools/cli
+          echo "NUVIO_ARES_PACKAGE=$(command -v ares-package)" >> "$GITHUB_ENV"
+
+      - name: Write local.properties
+        env:
+          NUVIO_SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
+          NUVIO_SUPABASE_ANON_KEY: ${{ secrets.NUVIO_SUPABASE_ANON_KEY }}
+          TV_LOGIN_WEB_BASE_URL: ${{ secrets.TV_LOGIN_WEB_BASE_URL }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
+          SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
+          SIMKL_APP_NAME: ${{ secrets.SIMKL_APP_NAME }}
+          NUVIO_REC_URL: ${{ secrets.NUVIO_REC_URL }}
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+        run: |
+          umask 077
+          for k in NUVIO_SUPABASE_URL NUVIO_SUPABASE_ANON_KEY TV_LOGIN_WEB_BASE_URL TMDB_API_KEY \
+                   TRAKT_CLIENT_ID TRAKT_CLIENT_SECRET SIMKL_CLIENT_ID SIMKL_APP_NAME \
+                   NUVIO_REC_URL DISCORD_CLIENT_ID; do
+            printf '%s=%s\n' "$k" "${!k}"
+          done > local.properties
+          tools/env.sh --require-core >/dev/null
+
+      - name: Build the ipk
+        run: |
+          mkdir -p out
+          NUVIO_RELEASE_OUT="$PWD/out" bash tools/arm.sh --ipk --build
+          ls -l out
+
+      - name: Remove local.properties
+        if: ${{ always() }}
+        run: rm -f local.properties
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuvio-legacy-ipk
+          path: out/*.ipk
+          if-no-files-found: error

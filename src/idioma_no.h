@@ -2025,6 +2025,7 @@
   T("Espanha", "Spania"),
   T("Espanhol", "Spansk"),
   T("Espanhol (América Latina)", "Spansk (Latin-Amerika)"),
+  T("Espanhol (Espanha)", "Spansk (Spania)"),
   T("Espaçamento das fileiras", "Radavstand"),
   T("Espaçamento, proporção padrão e resolução automática.", "Avstand, standard bildeformat og automatisk oppløsning."),
   T("Espaço entre fileiras", "Avstand mellom rader"),

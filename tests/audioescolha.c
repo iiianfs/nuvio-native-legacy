@@ -38,6 +38,19 @@ int main(void) {
      "nothing matches: -1, the file's choice stays");
   ok(audioesc_escolher_com(f, n, NULL, "", "", "", &o) == -1, "no preference at all: -1");
   ok(audioesc_escolher_com(f, n, NULL, "~", "", "", &o) == -1, "a sentinel never matches a track");
+  { // Castilian x Latin American Spanish: the requested variant, not the first "spa".
+    AudioCand es[] = {
+      A("spa", "A_AC3", "Spanish (Latin America) · AC-3 5.1", 6, 0, 1),
+      A("spa", "A_AC3", "Spanish · AC-3 5.1", 6, 0, 1),
+      A("spa", "A_AC3", "Castellano · AC-3 5.1", 6, 0, 1),
+      A("es-419", "A_EAC3", "Audio 4", 6, 0, 1),
+    };
+    int ne = sizeof es / sizeof *es;
+    ok(audioesc_escolher_com(es, ne, NULL, "es", "", "", &o) == 2, "account \"es\" (Castilian): the Castellano track");
+    ok(audioesc_escolher_com(es, ne, NULL, "es-419", "", "", &o) == 0, "es-419: the first Latin American track");
+    ok(audioesc_escolher_com(es, 2, NULL, "es", "", "", &o) == 1, "no Castilian track: plain Spanish before Latino");
+    ok(audioesc_escolher_com(es, 1, NULL, "es", "", "", &o) == 0, "only Latino: still plays Spanish");
+  }
 
   // Picked by hand: wins over every preference, matched by language+codec+channels.
   memset(&m, 0, sizeof m);

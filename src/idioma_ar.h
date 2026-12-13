@@ -2025,6 +2025,7 @@
   T("Espanha", "إسبانيا"),
   T("Espanhol", "الإسبانية"),
   T("Espanhol (América Latina)", "الإسبانية (أمريكا اللاتينية)"),
+  T("Espanhol (Espanha)", "الإسبانية (إسبانيا)"),
   T("Espaçamento das fileiras", "تباعد الصفوف"),
   T("Espaçamento, proporção padrão e resolução automática.", "التباعد ونسبة العرض الافتراضية والدقة التلقائية."),
   T("Espaço entre fileiras", "المسافة بين الصفوف"),

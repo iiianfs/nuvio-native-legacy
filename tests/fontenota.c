@@ -207,6 +207,8 @@ static void supportedAudioLanguages(void) {
   idioma = NULL;
   for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
     char subs[80], regional[16];
+    // Espanhol tem variante (castelhano x latino): conferido a parte abaixo.
+    if (!strcmp(cases[i].code, "es")) continue;
     assert(fontenota_idioma(cases[i].name, cases[i].code) == FN_IDIOMA_EXPLICITO);
     assert(fontenota_idioma(cases[i].flag, cases[i].code) == FN_IDIOMA_EXPLICITO);
     assert(fontenota_idioma("Dual Audio", cases[i].code) == FN_IDIOMA_DUAL);
@@ -219,6 +221,30 @@ static void supportedAudioLanguages(void) {
   assert(fontenota_idioma("Dutch", "dut") == FN_IDIOMA_EXPLICITO);
   assert(fontenota_idioma("Czech", "cze") == FN_IDIOMA_EXPLICITO);
   assert(fontenota_idioma("Chinese", "chi") == FN_IDIOMA_EXPLICITO);
+  // CASTELHANO x LATINO: "es" (a conta do app oficial) e o castelhano.
+  assert(fontenota_idioma("Castellano", "es") == FN_IDIOMA_EXPLICITO);
+  assert(fontenota_idioma("🇪🇸", "es") == FN_IDIOMA_EXPLICITO);
+  assert(fontenota_idioma("Movie.2020.1080p.ESP.AC3", "es") == FN_IDIOMA_EXPLICITO);
+  assert(fontenota_idioma("Spanish Latino", "es") == FN_IDIOMA_NADA);
+  assert(fontenota_idioma("Dual Audio LAT", "es") == FN_IDIOMA_NADA);
+  assert(fontenota_idioma("🇲🇽", "es") == FN_IDIOMA_NADA);
+  assert(fontenota_idioma("Spanish", "es") == FN_IDIOMA_FAMILIA);
+  assert(fontenota_idioma("Spanish", "spa") == FN_IDIOMA_FAMILIA);
+  assert(fontenota_idioma("Dual Audio", "es") == FN_IDIOMA_DUAL);
+  assert(fontenota_idioma("Subs: Castellano", "es") == FN_IDIOMA_NADA);
+  assert(fontenota_idioma("MULTI ESP LAT", "es") == FN_IDIOMA_EXPLICITO);
+  assert(fontenota_idioma("Spanish Latino", "es-419") == FN_IDIOMA_EXPLICITO);
+  assert(fontenota_idioma("🇲🇽", "es-MX") == FN_IDIOMA_EXPLICITO);
+  assert(fontenota_idioma("Castellano", "es-419") == FN_IDIOMA_NADA);
+  assert(fontenota_idioma("Spanish", "es-419") == FN_IDIOMA_FAMILIA);
+  { Fixture es[3] = {
+      { "1080p", "WEB-DL Spanish Latino", "", 1080, 0, 0, 0, 0, 0, 0 },
+      { "1080p", "WEB-DL Spanish", "", 1080, 0, 0, 0, 0, 0, 0 },
+      { "1080p", "WEB-DL Castellano", "", 1080, 0, 0, 0, 0, 0, 0 }
+    };
+    idioma = "es";     assert(melhor(es, 3) == 2);
+    idioma = "es-419"; assert(melhor(es, 3) == 0);
+    idioma = NULL; }
   assert(fontenota_idioma("Dual Audio", "none") == FN_IDIOMA_NADA);
   assert(fontenota_idioma("Dual Audio", "original") == FN_IDIOMA_NADA);
   assert(fontenota_idioma("Dual Audio", "") == FN_IDIOMA_NADA);

@@ -2025,6 +2025,7 @@
   T("Espanha", "西班牙"),
   T("Espanhol", "西班牙語"),
   T("Espanhol (América Latina)", "西班牙文（拉丁美洲）"),
+  T("Espanhol (Espanha)", "西班牙文（西班牙）"),
   T("Espaçamento das fileiras", "列間距"),
   T("Espaçamento, proporção padrão e resolução automática.", "間距、預設畫面比例和自動解析度。"),
   T("Espaço entre fileiras", "列間距"),
