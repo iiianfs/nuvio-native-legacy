@@ -7,6 +7,8 @@ name: Build LG webOS ipk
 #   optional: TMDB_API_KEY, TRAKT_CLIENT_ID, TRAKT_CLIENT_SECRET,
 #             SIMKL_CLIENT_ID, SIMKL_APP_NAME, NUVIO_REC_URL, DISCORD_CLIENT_ID
 on:
+  push:
+    branches: [castellano-latino]
   workflow_dispatch:
     inputs:
       p2p:
@@ -31,24 +33,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build the webOS SDK image
-        run: docker build --platform linux/arm64 -t nuvio-webos-sdk tools/
-
-      - name: Build the P2P engine
-        if: ${{ inputs.p2p }}
-        run: |
-          echo "NUVIO_P2P_MOTOR=$RUNNER_TEMP/p2p" >> "$GITHUB_ENV"
-          NUVIO_P2P_MOTOR="$RUNNER_TEMP/p2p" NV_JOBS=2 bash tools/p2p-motor/build-arm.sh "$RUNNER_TEMP/p2p/arm"
-
-      - name: Skip the P2P engine
-        if: ${{ !inputs.p2p }}
-        run: echo "NUVIO_P2P_MOTOR=none" >> "$GITHUB_ENV"
-
-      - name: Install ares-package
-        run: |
-          npm install -g @webos-tools/cli
-          echo "NUVIO_ARES_PACKAGE=$(command -v ares-package)" >> "$GITHUB_ENV"
-
       - name: Write local.properties
         env:
           NUVIO_SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
@@ -69,6 +53,24 @@ jobs:
             printf '%s=%s\n' "$k" "${!k}"
           done > local.properties
           tools/env.sh --require-core >/dev/null
+
+      - name: Build the webOS SDK image
+        run: docker build --platform linux/arm64 -t nuvio-webos-sdk tools/
+
+      - name: Build the P2P engine
+        if: ${{ github.event_name == 'push' || inputs.p2p }}
+        run: |
+          echo "NUVIO_P2P_MOTOR=$RUNNER_TEMP/p2p" >> "$GITHUB_ENV"
+          NUVIO_P2P_MOTOR="$RUNNER_TEMP/p2p" NV_JOBS=2 bash tools/p2p-motor/build-arm.sh "$RUNNER_TEMP/p2p/arm"
+
+      - name: Skip the P2P engine
+        if: ${{ github.event_name != 'push' && !inputs.p2p }}
+        run: echo "NUVIO_P2P_MOTOR=none" >> "$GITHUB_ENV"
+
+      - name: Install ares-package
+        run: |
+          npm install -g @webos-tools/cli
+          echo "NUVIO_ARES_PACKAGE=$(command -v ares-package)" >> "$GITHUB_ENV"
 
       - name: Build the ipk
         run: |
